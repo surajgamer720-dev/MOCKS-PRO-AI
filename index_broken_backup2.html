@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MockTest Pro - AI-Powered Digital Mock Test Platform</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background-color: #f5f5f5; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+        
+        .tab-active { background: #0891b2; color: white; }
+        .tab-inactive { background: white; color: #6b7280; border: 1px solid #e5e7eb; }
+        
+        .q-circle {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+        }
+        .q-circle:hover { transform: scale(1.1); }
+        .q-correct { background: #22c55e; color: white; }
+        .q-incorrect { background: #ef4444; color: white; }
+        .q-partial { background: #f97316; color: white; }
+        .q-current { box-shadow: 0 0 0 3px #0891b2; }
+        .q-unvisited { background: #e5e7eb; color: #6b7280; }
+        
+        .radio-option, .checkbox-option {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 16px; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; border: 2px solid #e5e7eb;
+        }
+        .radio-option:hover, .checkbox-option:hover { border-color: #0891b2; background: #f0f9ff; }
+        .radio-option.selected, .checkbox-option.selected { border-color: #0891b2; background: #e0f2fe; }
+        
+        .drop-zone {
+            border: 2px dashed #0891b2; border-radius: 12px;
+            padding: 40px; text-align: center; transition: all 0.3s; cursor: pointer;
+        }
+        .drop-zone:hover, .drop-zone.dragover { background: #f0f9ff; border-color: #0891b2; }
+        
+        .toggle-switch {
+            position: relative; width: 50px; height: 26px;
+            background: #ccc; border-radius: 13px; cursor: pointer; transition: background 0.3s;
+        }
+        .toggle-switch.active { background: #0891b2; }
+        .toggle-switch::after {
+            content: ''; position: absolute; width: 22px; height: 22px;
+            background: white; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.3s;
+        }
+        .toggle-switch.active::after { transform: translateX(24px); }
+        
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: #1e293b; color: white;
+            padding: 16px 24px; border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transform: translateY(100px); opacity: 0; transition: all 0.3s; z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center; z-index: 100;
+        }
+        .modal.show { display: flex; }
+        
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #e5e7eb; border-top-color: #0891b2;
+            border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .model-card {
+            border: 2px solid #e5e7eb; border-radius: 8px;
+            padding: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .model-card:hover { border-color: #0891b2; background: #f0f9ff; }
+        .model-card.selected { border-color: #0891b2; background: #e0f2fe; }
+        
+        .api-status {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+        }
+        .api-status.connected { background: #dcfce7; color: #166534; }
+        .api-status.disconnected { background: #fee2e2; color: #991b1b; }
+        
+        .question-type-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+        }
+        .type-mcq { background: #dbeafe; color: #1e40af; }
+        .type-multiple { background: #fce7f3; color: #9d174d; }
+        .type-fillblank { background: #f3e8ff; color: #6b21a8; }
+        
+        .fill-input {
+            border: 2px solid #e5e7eb; border-radius: 8px;
+            padding: 12px 16px; font-size: 16px; width: 100%;
+            transition: all 0.2s;
+        }
+        .fill-input:focus { border-color: #0891b2; outline: none; }
+        .fill-input.correct { border-color: #22c55e; background: #dcfce7; }
+        .fill-input.incorrect { border-color: #ef4444; background: #fee2e2; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-0891b2 text-white shadow-lg">
+        <div class="px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-graduation-cap text-2xl"></i>
+                <span class="text-xl font-bold">MockTest Pro</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="showPage('upload')" class="px-4 py-2 rounded-lg hover-bg-white-10 transition" id="nav-upload">
+                    <i class="fas fa-upload mr-2"></i>Create Test
+                </button>
+                <button onclick="showPage('tests')" class="px-4 py-2 rounded-lg hover-bg-white-10 transition" id="nav-tests">
+                    <i class="fas fa-list mr-2"></i>My Tests
+                </button>
+                <button onclick="openSettings()" class="px-4 py-2 rounded-lg hover-bg-white-10 transition" id="nav-settings">
+                    <i class="fas fa-cog mr-2"></i>Settings
+                </button>
+                <div id="apiStatusBadge" class="api-status disconnected">
+                    <i class="fas fa-circle text-xs"></i>
+                    <span>No API Key</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- PAGE 1: UPLOAD/CREATE TEST -->
+    <div id="page-upload" class="page-content p-6 max-w-6xl mx-auto">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Create New Mock Test</h1>
+            <p class="text-gray-600">AI automatically detects: Single Answer MCQ | Multiple Correct | Fill in the Blank</p>
+        </div>
+
+        <div id="apiWarning" class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-exclamation-triangle text-amber-500 text-xl"></i>
+                <div>
+                    <p class="font-medium text-amber-800">OpenRouter API Key Required</p>
+                    <p class="text-sm text-amber-600">Please add your API key in Settings</p>
+                </div>
+            </div>
+            <button onclick="openSettings()" class="px-4 py-2 bg-amber-500 text-white rounded-lg hover-bg-amber-600 transition">Open Settings</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="space-y-6">
+                <div class="flex gap-2 bg-white p-2 rounded-lg shadow-sm">
+                    <button onclick="setInputMethod('paste')" id="tab-paste" class="flex-1 py-3 px-4 rounded-lg font-medium tab-active transition">
+                        <i class="fas fa-paste mr-2"></i>Paste Text
+                    </button>
+                    <button onclick="setInputMethod('upload')" id="tab-upload" class="flex-1 py-3 px-4 rounded-lg font-medium tab-inactive transition">
+                        <i class="fas fa-file-upload mr-2"></i>Upload File
+                    </button>
+                </div>
+
+                <div id="input-paste" class="bg-white rounded-xl shadow-sm p-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">Paste your questions</label>
+                    <textarea id="questionInput" class="w-full h-80 p-4 border-2 border-gray-200 rounded-lg focus-border-0891b2 focus-outline-none resize-none" placeholder="✨ AI AUTO-CORRECTS & PARSES ✨
+Paste ANY messy, misaligned, or partial questions - AI will fix and understand them!
+
+--- MESSY INPUT (AI FIXES THIS) ---
+Q1. What is 2+2?A) 3B) 4C) 5 D) 6
+Ans: B
+
+Q2. Which are
+prime numbers?
+A) 2 B) 4
+C) 7
+D) 9
+(Answer: A and C)
+
+--- PARTIAL (AI INFERS ANSWER) ---
+Q3. Capital of France?
+A) London B) Paris C) Berlin D) Madrid
+
+--- FILL BLANK ---
+Q4. The capital of France is ___________.
+
+--- EVEN BROKEN FORMAT WORKS ---
+1) 2+2= a.3 b.4 c.5 (ans: b)
+2) Prime nos: 2,4,7,9 (ans: 2,7)
+
+AI will: ✅ Fix alignment ✅ Infer missing answers ✅ Correct errors ✅ Detect question types"></textarea>
+                </div>
+
+                <div id="input-upload" class="bg-white rounded-xl shadow-sm p-6 hidden">
+                    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                        <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,.txt,.csv" onchange="handleFileSelect(event)">
+                        <i class="fas fa-cloud-upload-alt text-5xl text-0891b2 mb-4"></i>
+                        <p class="text-lg font-medium text-gray-700 mb-2">Drop file here or click to browse</p>
+                        <p class="text-sm text-gray-500">PDF, Word, TXT, CSV</p>
+                    </div>
+                    <div id="filePreview" class="mt-4 hidden">
+                        <div class="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                            <i class="fas fa-file text-2xl text-0891b2"></i>
+                            <div class="flex-1">
+                                <p class="font-medium" id="fileName">doc.pdf</p>
+                                <p class="text-sm text-gray-500" id="fileSize">2.5 MB</p>
+                            </div>
+                            <button onclick="removeFile()" class="text-red-500 hover-text-red-700"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="parseQuestionsWithAI()" id="parseBtn" class="w-full py-4 bg-0891b2 text-white rounded-xl font-semibold text-lg hover-bg-067a96 transition flex items-center justify-center gap-2 disabled-opacity-50">
+                    <i class="fas fa-robot"></i>
+                    <span>AI Parse Questions</span>
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4"><i class="fas fa-cog text-0891b2 mr-2"></i>Test Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Test Title</label>
+                            <input type="text" id="testTitle" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus-border-0891b2 focus-outline-none" placeholder="e.g., Math Mock Test">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Duration</label>
+                                <select id="testDuration" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus-border-0891b2 focus-outline-none">
+                                    <option value="15">15 min</option>
+                                    <option value="30">30 min</option>
+                                    <option value="60" selected>1 hour</option>
+                                    <option value="120">2 hours</option>
+                                    <option value="180">3 hours</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Default Marks</label>
+                                <select id="marksPerQ" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus-border-0891b2 focus-outline-none">
+                                    <option value="1">1 mark</option>
+                                    <option value="2" selected>2 marks</option>
+                                    <option value="4">4 marks</option>
+                                    <option value="5">5 marks</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800"><i class="fas fa-eye text-0891b2 mr-2"></i>AI Preview</h3>
+                        <span class="text-sm text-gray-500" id="previewCount">0 questions</span>
+                    </div>
+                    <div id="questionsPreview" class="space-y-4 max-h-96 overflow-y-auto">
+                        <div class="text-center py-8 text-gray-400">
+                            <i class="fas fa-robot text-4xl mb-3"></i>
+                            <p>AI will detect question types</p>
+                            <p class="text-sm">MCQ | Multiple Select | Fill Blank</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="reviewQuestions()" id="reviewBtn" class="flex-1 py-4 bg-amber-500 text-white rounded-xl font-semibold text-lg hover-bg-amber-600 transition flex items-center justify-center gap-2 hidden">
+                        <i class="fas fa-eye"></i>
+                        <span>Review AI Corrections</span>
+                    </button>
+                    <button onclick="createTest()" id="createTestBtn" class="flex-1 py-4 bg-emerald-500 text-white rounded-xl font-semibold text-lg hover-bg-emerald-600 transition flex items-center justify-center gap-2 disabled-opacity-50" disabled>
+                        <i class="fas fa-play-circle"></i>
+                        <span>Create & Start Test</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: TEST LIST -->
+    <div id="page-tests" class="page-content p-6 max-w-6xl mx-auto hidden">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">My Tests</h1>
+            <p class="text-gray-600">All your created tests with AI-parsed questions.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="testsList"></div>
+    </div>
+
+    <!-- PAGE 3: TAKE TEST -->
+    <div id="page-take-test" class="page-content hidden">
+        <header class="bg-0891b2 text-white shadow-lg sticky top-0 z-50">
+            <div class="px-6 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <button onclick="confirmExit()" class="p-2 hover-bg-white-10 rounded-full"><i class="fas fa-arrow-left"></i></button>
+                    <div>
+                        <h1 class="font-semibold" id="testHeaderTitle">Test</h1>
+                        <p class="text-sm text-cyan-100" id="testProgress">Q 1 of 10</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-2 bg-white-20 px-4 py-2 rounded-lg">
+                        <i class="fas fa-clock"></i>
+                        <span class="font-mono text-xl font-bold" id="timer">60:00</span>
+                    </div>
+                    <button onclick="submitTest()" class="px-4 py-2 bg-red-500 text-white rounded-lg hover-bg-red-600 transition font-medium">Submit</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex">
+            <div class="flex-1 p-6 pb-24">
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <div class="flex items-center gap-3 mb-4 flex-wrap">
+                        <span class="bg-0891b2 text-white px-3 py-1 rounded-full text-sm font-medium" id="currentQNum">Q1</span>
+                        <span id="questionTypeBadge" class="question-type-badge type-mcq">MCQ</span>
+                        <span class="text-gray-500 text-sm">Marks: <span id="currentMarks" class="font-semibold">2</span></span>
+                    </div>
+                    <p class="text-lg text-gray-800 mb-6" id="currentQuestion">Loading...</p>
+                    <div id="optionsContainer"></div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="prevQuestion()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover-bg-gray-300 transition"><i class="fas fa-chevron-left mr-2"></i>Previous</button>
+                    <button onclick="saveAndNext()" class="px-6 py-3 bg-emerald-500 text-white rounded-lg hover-bg-emerald-600 transition">Save & Next<i class="fas fa-chevron-right ml-2"></i></button>
+                    <button onclick="nextQuestion()" class="px-6 py-3 bg-0891b2 text-white rounded-lg hover-bg-067a96 transition">Next<i class="fas fa-chevron-right ml-2"></i></button>
+                </div>
+            </div>
+
+            <div class="w-80 bg-white border-l border-gray-200 h-screen sticky top-0 overflow-y-auto">
+                <div class="p-4 border-b border-gray-200">
+                    <h3 class="font-semibold text-gray-800 mb-4">Navigator</h3>
+                    <div class="grid grid-cols-2 gap-2 text-xs mb-4">
+                        <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full bg-emerald-500"></div><span>Answered</span></div>
+                        <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full bg-gray-300"></div><span>Not visited</span></div>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="grid grid-cols-5 gap-2" id="testQuestionGrid"></div>
+                </div>
+                <div class="p-4 border-t border-gray-200">
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between"><span class="text-gray-500">Answered</span><span class="font-semibold text-emerald-600" id="statAnswered">0</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Not Answered</span><span class="font-semibold text-gray-600" id="statNotAnswered">0</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 4: RESULTS -->
+    <div id="page-results" class="page-content p-6 max-w-6xl mx-auto hidden">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Test Results</h1>
+            <p class="text-gray-600">Review performance with detailed analysis.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-6 text-center">
+                <p class="text-emerald-600 text-sm font-medium mb-1">Total Score</p>
+                <p class="text-4xl font-bold text-emerald-700" id="resultScore">0/100</p>
+            </div>
+            <div class="bg-gradient-to-br from-cyan-50 to-cyan-100 rounded-xl p-6 text-center">
+                <p class="text-cyan-600 text-sm font-medium mb-1">Accuracy</p>
+                <p class="text-4xl font-bold text-cyan-700" id="resultAccuracy">0%</p>
+            </div>
+            <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 text-center">
+                <p class="text-blue-600 text-sm font-medium mb-1">Correct</p>
+                <p class="text-4xl font-bold text-blue-700" id="resultCorrect">0</p>
+            </div>
+            <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-xl p-6 text-center">
+                <p class="text-red-600 text-sm font-medium mb-1">Incorrect</p>
+                <p class="text-4xl font-bold text-red-700" id="resultIncorrect">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h3 class="font-semibold text-gray-800 mb-4">Performance</h3>
+                <div class="h-64"><canvas id="resultChart"></canvas></div>
+            </div>
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+                <h3 class="font-semibold text-gray-800 mb-4">Detailed Review</h3>
+                <div class="space-y-4 max-h-96 overflow-y-auto" id="resultReviewList"></div>
+            </div>
+        </div>
+
+        <div class="flex justify-center gap-4 mt-8">
+            <button onclick="retakeTest()" class="px-6 py-3 bg-0891b2 text-white rounded-lg hover-bg-067a96 transition"><i class="fas fa-redo mr-2"></i>Retake Test</button>
+            <button onclick="showPage('upload')" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover-bg-gray-300 transition"><i class="fas fa-plus mr-2"></i>Create New</button>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="modal">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-90vh overflow-auto m-4">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">AI Settings</h2>
+                    <p class="text-sm text-gray-500">Configure OpenRouter for question parsing</p>
+                </div>
+                <button onclick="closeSettings()" class="text-gray-400 hover-text-gray-600"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-key text-0891b2 mr-2"></i>OpenRouter API Key</label>
+                    <p class="text-xs text-gray-500 mb-3">Get free key from <a href="https://openrouter.ai/keys" target="_blank" class="text-0891b2 underline">openrouter.ai/keys</a></p>
+                    <div class="flex gap-2">
+                        <input type="password" id="apiKeyInput" class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-lg focus-border-0891b2 focus-outline-none font-mono" placeholder="sk-or-v1-xxxxxxxx">
+                        <button onclick="toggleApiKeyVisibility()" class="px-4 py-3 bg-gray-200 text-gray-600 rounded-lg hover-bg-gray-300"><i class="fas fa-eye" id="eyeIcon"></i></button>
+                        <button onclick="saveApiKey()" class="px-6 py-3 bg-0891b2 text-white rounded-lg hover-bg-067a96 transition">Save</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-4 bg-emerald-50 rounded-xl border border-emerald-200">
+                    <div>
+                        <p class="font-semibold text-emerald-800">0 Price Filter (FREE Models)</p>
+                        <p class="text-sm text-emerald-600">Only show free models</p>
+                    </div>
+                    <div class="toggle-switch active" id="freeFilterToggle" onclick="toggleFreeFilter()"></div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <label class="block text-sm font-semibold text-gray-700"><i class="fas fa-brain text-0891b2 mr-2"></i>Select AI Model</label>
+                        <button onclick="fetchFreeModels()" class="text-sm text-0891b2 hover-underline"><i class="fas fa-sync-alt mr-1"></i>Refresh</button>
+                    </div>
+                    <div id="modelsLoading" class="text-center py-8"><div class="spinner mx-auto mb-3"></div><p class="text-gray-500">Loading models...</p></div>
+                    <div id="modelsList" class="grid grid-cols-1 gap-3 max-h-80 overflow-y-auto hidden"></div>
+                    <div id="modelsError" class="hidden text-center py-8"><i class="fas fa-exclamation-circle text-4xl text-red-400 mb-3"></i><p class="text-gray-600">Failed to load</p></div>
+                </div>
+
+                <div class="bg-cyan-50 rounded-xl p-4 border border-cyan-200">
+                    <p class="text-sm text-cyan-800"><i class="fas fa-info-circle mr-2"></i>Selected: <span id="selectedModelName" class="font-semibold">None</span></p>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-200 flex justify-end gap-3">
+                <button onclick="testApiConnection()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover-bg-gray-200 transition"><i class="fas fa-plug mr-2"></i>Test Connection</button>
+                <button onclick="closeSettings()" class="px-6 py-2 bg-0891b2 text-white rounded-lg hover-bg-067a96 transition">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="loadingModal" class="modal">
+        <div class="bg-white rounded-xl p-8 text-center max-w-sm mx-4">
+            <div class="spinner mx-auto mb-4"></div>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">🤖 AI Processing</h3>
+            <p class="text-gray-500 text-sm" id="loadingStatus">AI is correcting and parsing your questions...</p>
+            <div class="mt-4 text-xs text-gray-400 space-y-1">
+                <p>✨ Fixing copy-paste errors</p>
+                <p>✨ Inferring missing answers</p>
+                <p>✨ Detecting question types</p>
+            </div>
+            <button onclick="cancelParsing()" class="mt-4 text-sm text-red-500 hover-text-red-700">
+                <i class="fas fa-times mr-1"></i>Cancel & Retry
+            </button>
+        </div>
+    </div>
+
+    <div id="submitModal" class="modal">
+        <div class="bg-white rounded-xl p-6 max-w-md mx-4">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4"><i class="fas fa-exclamation-triangle text-amber-500 text-2xl"></i></div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Submit Test?</h3>
+                <p class="text-gray-500"><span id="unansweredCount" class="font-semibold text-amber-600">0</span> unanswered.</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeSubmitModal()" class="flex-1 py-3 bg-gray-200 text-gray-700 rounded-lg hover-bg-gray-300 transition">Continue</button>
+                <button onclick="confirmSubmit()" class="flex-1 py-3 bg-red-500 text-white rounded-lg hover-bg-red-600 transition">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exitModal" class="modal">
+        <div class="bg-white rounded-xl p-6 max-w-md mx-4">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">Exit Test?</h3>
+            <p class="text-gray-500 mb-6">Progress will be saved.</p>
+            <div class="flex gap-3">
+                <button onclick="closeExitModal()" class="flex-1 py-3 bg-gray-200 text-gray-700 rounded-lg hover-bg-gray-300 transition">Stay</button>
+                <button onclick="exitTest()" class="flex-1 py-3 bg-red-500 text-white rounded-lg hover-bg-red-600 transition">Exit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REVIEW MODAL -->
+    <div id="reviewModal" class="modal">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-90vh overflow-auto m-4">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">🔍 Review AI Corrections</h2>
+                    <p class="text-sm text-gray-500">Verify questions before creating the test</p>
+                </div>
+                <button onclick="closeReviewModal()" class="text-gray-400 hover-text-gray-600"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4 max-h-60vh overflow-y-auto" id="reviewContent">
+                <!-- Review items will be populated here -->
+            </div>
+            <div class="p-6 border-t border-gray-200 flex justify-between items-center">
+                <p class="text-sm text-gray-500" id="reviewStats"></p>
+                <div class="flex gap-3">
+                    <button onclick="closeReviewModal()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover-bg-gray-200 transition">Edit Input</button>
+                    <button onclick="confirmReview()" class="px-6 py-2 bg-emerald-500 text-white rounded-lg hover-bg-emerald-600 transition"><i class="fas fa-check mr-2"></i>Confirm & Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ===== STATE =====
+        var currentPage = 'upload';
+        var parsedQuestions = [];
+        var currentTest = null;
+        var currentQIndex = 0;
+        var userAnswers = {}; // Can be number, array, or string
+        var timerInterval = null;
+        var timeRemaining = 0;
+        var testHistory = JSON.parse(localStorage.getItem('testHistory') || '[]');
+        var settings = JSON.parse(localStorage.getItem('mocktestSettings') || '{}');
+        var availableModels = [];
+        var parsingCancelled = false; // Flag to cancel ongoing parsing
+        var OPENROUTER_API_URL = 'https://openrouter.ai/api/v1';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+            updateApiStatus();
+            showPage('upload');
+        });
+
+        // ===== SETTINGS =====
+        function loadSettings() {
+            if (settings.apiKey) document.getElementById('apiKeyInput').value = settings.apiKey;
+            if (settings.freeFilter !== undefined) {
+                var toggle = document.getElementById('freeFilterToggle');
+                if (settings.freeFilter) {
+                    toggle.classList.add('active');
+                } else {
+                    toggle.classList.remove('active');
+                }
+            }
+        }
+
+        function saveSettings() {
+            localStorage.setItem('mocktestSettings', JSON.stringify(settings));
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('show');
+            fetchFreeModels();
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        function saveApiKey() {
+            var key = document.getElementById('apiKeyInput').value.trim();
+            if (key) {
+                settings.apiKey = key;
+                saveSettings();
+                updateApiStatus();
+                showToast('API Key saved!');
+                fetchFreeModels();
+            } else {
+                showToast('Enter a valid API key');
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            var input = document.getElementById('apiKeyInput');
+            var icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function toggleFreeFilter() {
+            settings.freeFilter = !settings.freeFilter;
+            var toggle = document.getElementById('freeFilterToggle');
+            if (settings.freeFilter) {
+                toggle.classList.add('active');
+            } else {
+                toggle.classList.remove('active');
+            }
+            saveSettings();
+            fetchFreeModels();
+        }
+
+        function updateApiStatus() {
+            var badge = document.getElementById('apiStatusBadge');
+            var warning = document.getElementById('apiWarning');
+            var parseBtn = document.getElementById('parseBtn');
+            if (settings.apiKey) {
+                badge.className = 'api-status connected';
+                badge.innerHTML = '<i class="fas fa-circle text-xs"></i><span>API Connected</span>';
+                warning.classList.add('hidden');
+                parseBtn.disabled = false;
+            } else {
+                badge.className = 'api-status disconnected';
+                badge.innerHTML = '<i class="fas fa-circle text-xs"></i><span>No API Key</span>';
+                warning.classList.remove('hidden');
+                parseBtn.disabled = true;
+            }
+        }
+
+        // ===== FETCH MODELS =====
+        async function fetchFreeModels() {
+            if (!settings.apiKey) {
+                document.getElementById('modelsLoading').classList.add('hidden');
+                document.getElementById('modelsList').classList.add('hidden');
+                document.getElementById('modelsError').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('modelsLoading').classList.remove('hidden');
+            document.getElementById('modelsList').classList.add('hidden');
+            document.getElementById('modelsError').classList.add('hidden');
+
+            try {
+                var response = await fetch(OPENROUTER_API_URL + '/models', {
+                    headers: {
+                        'Authorization': 'Bearer ' + settings.apiKey,
+                        'HTTP-Referer': window.location.href,
+                        'X-Title': 'MockTest Pro'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed');
+
+                var data = await response.json();
+                var models = data.data || [];
+
+                if (settings.freeFilter !== false) {
+                    models = models.filter(function(m) {
+                        var price = m.pricing && m.pricing.prompt ? m.pricing.prompt : 0;
+                        return price === 0 || price === '0' || parseFloat(price) === 0;
+                    });
+                }
+
+                models.sort(function(a, b) { return a.name.localeCompare(b.name); });
+                availableModels = models;
+                renderModelsList();
+
+            } catch (error) {
+                document.getElementById('modelsLoading').classList.add('hidden');
+                document.getElementById('modelsError').classList.remove('hidden');
+            }
+        }
+
+        function renderModelsList() {
+            var container = document.getElementById('modelsList');
+            if (availableModels.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500"><p>No free models found.</p></div>';
+            } else {
+                container.innerHTML = availableModels.map(function(model) {
+                    var selected = settings.selectedModel === model.id ? ' selected' : '';
+                    return '<div class="model-card' + selected + '" onclick="selectModel(\'' + model.id + '\')">' +
+                        '<div class="flex items-start justify-between">' +
+                            '<div>' +
+                                '<p class="font-semibold text-gray-800">' + model.name + '</p>' +
+                                '<p class="text-xs text-gray-500">' + model.id + '</p>' +
+                            '</div>' +
+                            '<span class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-medium">FREE</span>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            }
+            document.getElementById('modelsLoading').classList.add('hidden');
+            document.getElementById('modelsList').classList.remove('hidden');
+            document.getElementById('modelsError').classList.add('hidden');
+            var selected = availableModels.find(function(m) { return m.id === settings.selectedModel; });
+            document.getElementById('selectedModelName').textContent = selected ? selected.name : (settings.selectedModel || 'None');
+        }
+
+        function selectModel(modelId) {
+            settings.selectedModel = modelId;
+            saveSettings();
+            renderModelsList();
+            showToast('Model: ' + (availableModels.find(function(m) { return m.id === modelId; }) || {}).name);
+        }
+
+        async function testApiConnection() {
+            if (!settings.apiKey) { showToast('Add API key first'); return; }
+            showToast('Testing...');
+            try {
+                var response = await fetch(OPENROUTER_API_URL + '/auth/key', {
+                    headers: { 'Authorization': 'Bearer ' + settings.apiKey, 'HTTP-Referer': window.location.href, 'X-Title': 'MockTest Pro' }
+                });
+                showToast(response.ok ? 'Connection successful!' : 'Connection failed.');
+            } catch (error) { showToast('Connection error.'); }
+        }
+
+        // ===== AI PARSE QUESTIONS =====
+        function cancelParsing() {
+            parsingCancelled = true;
+            document.getElementById('loadingModal').classList.remove('show');
+            showToast('Parsing cancelled. You can edit and retry.');
+        }
+
+        async function parseQuestionsWithAI() {
+            var text = document.getElementById('questionInput').value.trim();
+            if (!text) { showToast('Paste questions first'); return; }
+            if (!settings.apiKey) { showToast('Add API key in Settings'); openSettings(); return; }
+            if (!settings.selectedModel) { showToast('Select AI model in Settings'); openSettings(); return; }
+
+            parsingCancelled = false;
+            document.getElementById('loadingModal').classList.add('show');
+            document.getElementById('loadingStatus').textContent = 'AI is correcting and parsing your questions...';
+
+            try {
+                var prompt = 'You are an expert exam question parser. Your job has TWO steps:\n\n' +
+                    'STEP 1 - CLEAN & CORRECT the input:\n' +
+                    '- Fix copy-paste errors: misaligned text, words split across lines, missing spaces\n' +
+                    '- Reconstruct incomplete sentences using context and your knowledge\n' +
+                    '- If a question is cut off, infer the complete question\n' +
+                    '- Fix numbering issues, broken formatting\n' +
+                    '- If options are misaligned (e.g., "A) 3B) 4C) 5"), fix them\n' +
+                    '- Handle partial inputs where only options or only question fragments are given\n\n' +
+                    'STEP 2 - PARSE into JSON:\n' +
+                    'Detect question type automatically:\n' +
+                    '- "mcq": Single correct answer (radio buttons) - has A/B/C/D options with ONE correct\n' +
+                    '- "multiple": Multiple correct answers (checkboxes) - "select all", "which of the following", or multiple answers indicated\n' +
+                    '- "fillblank": Fill in the blank - has "________", "fill in", or blank spaces to complete\n\n' +
+                    'CRITICAL RULES:\n' +
+                    '- If correct answer is NOT provided, use your knowledge to determine it and include it\n' +
+                    '- If question text is partial, reconstruct it fully\n' +
+                    '- If options are missing text, infer reasonable option text\n' +
+                    '- Always provide the "correct" field - NEVER leave it undefined\n' +
+                    '- For mcq: "correct" is a single number (0-based index)\n' +
+                    '- For multiple: "correct" is an array of numbers [0, 2]\n' +
+                    '- For fillblank: "correct" is a string or array of accepted answers (lowercase)\n\n' +
+                    'Return ONLY a valid JSON array (no markdown, no explanation):\n' +
+                    '[\n' +
+                    '  {\n' +
+                    '    "id": 1,\n' +
+                    '    "type": "mcq" | "multiple" | "fillblank",\n' +
+                    '    "text": "fully corrected and complete question text",\n' +
+                    '    "originalText": "original messy text if you corrected it, else omit this field",\n' +
+                    '    "options": ["option A text", "option B text", "option C text", "option D text"],\n' +
+                    '    "correct": 0 or [0, 2] or "answer" or ["answer1", "answer2"],\n' +
+                    '    "marks": 2\n' +
+                    '  }\n' +
+                    ']\n\n' +
+                    'USER INPUT TO PARSE:\n' +
+                    '---\n' + text + '\n---\n\n' +
+                    'REMEMBER: Return ONLY the JSON array. Fix all errors. Infer all missing answers.';
+
+                if (parsingCancelled) {
+                    document.getElementById('loadingModal').classList.remove('show');
+                    return;
+                }
+
+                document.getElementById('loadingStatus').textContent = 'AI is analyzing and correcting questions...';
+
+                var controller = new AbortController();
+                var timeoutId = setTimeout(function() { controller.abort(); }, 30000); // 30 second timeout
+
+                var response = await fetch(OPENROUTER_API_URL + '/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + settings.apiKey,
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': window.location.href,
+                        'X-Title': 'MockTest Pro'
+                    },
+                    body: JSON.stringify({
+                        model: settings.selectedModel,
+                        messages: [
+                            { role: 'system', content: 'You are an expert exam question parser. First, clean and correct user input to fix copy-paste errors, misaligned text, missing words, and partial content. Reconstruct incomplete questions using context. Then parse into structured JSON questions, detecting types (mcq, multiple, fillblank). Infer missing correct answers using your knowledge. Return ONLY a valid JSON array, no extra text or markdown.' },
+                            { role: 'user', content: prompt }
+                        ],
+                        temperature: 0.2,
+                        max_tokens: 4000
+                    }),
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeoutId);
+
+                if (parsingCancelled) {
+                    document.getElementById('loadingModal').classList.remove('show');
+                    return;
+                }
+
+                if (!response.ok) {
+                    var error = await response.json();
+                    throw new Error(error.error && error.error.message ? error.error.message : 'API failed');
+                }
+
+                var data = await response.json();
+                var content = data.choices[0].message.content;
+
+                // Robust JSON extraction
+                var questions;
+                try {
+                    // Try to extract JSON array from response
+                    var jsonStr = '';
+                    
+                    // Method1: Look for JSON array with code blocks
+                    var jsonMatch = content.match(/```(?:json)?\s*\n?([\s\S]*?)```/);
+                    if (jsonMatch) {
+                        jsonStr = jsonMatch[1].trim();
+                    } else {
+                        // Method2: Find the outermost JSON array
+                        var startIdx = content.indexOf('[');
+                        var lastIdx = content.lastIndexOf(']');
+                        if (startIdx !== -1 && lastIdx !== -1 && lastIdx > startIdx) {
+                            jsonStr = content.substring(startIdx, lastIdx + 1);
+                        } else {
+                            // Method3: Try parsing the whole content
+                            jsonStr = content.trim();
+                        }
+                    }
+                    
+                    // Clean up common issues
+                    jsonStr = jsonStr.replace(/,\s*\]/g, ']').replace(/,\s*\}/g, '}');
+                    
+                    questions = JSON.parse(jsonStr);
+                    if (!Array.isArray(questions)) throw new Error('Not an array');
+                } catch (parseErr) {
+                    console.error('JSON parse error:', parseErr, 'Content:', content);
+                    throw new Error('AI returned invalid format. Please try again or rephrase your input.');
+                }
+                
+                // Normalize and validate questions
+                parsedQuestions = questions.map(function(q, i) {
+                    var type = ['mcq', 'multiple', 'fillblank'].indexOf(q.type) !== -1 ? q.type : 'mcq';
+                    var correct = q.correct;
+                    var qId = q.id || (i + 1);
+                    var qText = (q.text || q.question || '').trim();
+                    var originalText = (q.originalText || '').trim(); // AI may provide what it corrected from
+                    
+                    if (!qText) throw new Error('Question ' + qId + ' has no text');
+                    
+                    // Normalize options
+                    var options = Array.isArray(q.options) ? q.options.map(function(o) { return String(o).trim(); }).filter(function(Boolean) { return true; }) : [];
+                    
+                    // Normalize correct answer based on type
+                    if (type === 'mcq') {
+                        if (correct === undefined || correct === null) correct = 0; // Default to first option
+                        if (typeof correct === 'string') {
+                            // Handle "A", "B)", "option B", etc.
+                            var match = correct.match(/([A-D])/i);
+                            if (match) correct = match[1].toUpperCase().charCodeAt(0) - 65;
+                            else correct = parseInt(correct) || 0;
+                        }
+                        if (Array.isArray(correct)) correct = correct[0];
+                        correct = Math.max(0, Math.min(3, parseInt(correct) || 0));
+                    } else if (type === 'multiple') {
+                        if (correct === undefined || correct === null) correct = [];
+                        if (typeof correct === 'number') correct = [correct];
+                        if (typeof correct === 'string') {
+                            // Parse "A, C" or "A and C" or ["A", "C"]
+                            var letters = correct.match(/[A-D]/gi);
+                            correct = letters ? letters.map(function(l) { return l.toUpperCase().charCodeAt(0) - 65; }) : [];
+                        }
+                        if (!Array.isArray(correct)) correct = [];
+                        correct = correct.map(function(c) { return Math.max(0, Math.min(3, parseInt(c) || 0)); }).filter(function(v, idx, arr) { return arr.indexOf(v) === idx; });
+                        if (correct.length === 0) correct = [0]; // Default
+                    } else if (type === 'fillblank') {
+                        if (correct === undefined || correct === null) correct = '';
+                        if (typeof correct === 'string') correct = [correct.toLowerCase().trim()];
+                        if (!Array.isArray(correct)) correct = [String(correct).toLowerCase().trim()];
+                        correct = correct.map(function(c) { return String(c).toLowerCase().trim(); }).filter(function(Boolean) { return true; });
+                        if (correct.length === 0) correct = [''];
+                    }
+                    
+                    // Ensure we have 4 options for mcq/multiple
+                    while (options.length < 4) {
+                        options.push('Option ' + String.fromCharCode(65 + options.length));
+                    }
+                    options = options.slice(0, 4);
+                    
+                    return {
+                        id: qId,
+                        type: type,
+                        text: qText,
+                        originalText: originalText,
+                        options: type !== 'fillblank' ? options : [],
+                        correct: correct,
+                        marks: parseInt(q.marks) || parseInt(document.getElementById('marksPerQ').value) || 2
+                    };
+                });
+
+                document.getElementById('loadingModal').classList.remove('show');
+                
+                if (parsedQuestions.length > 0) {
+                    renderPreview();
+                    document.getElementById('createTestBtn').disabled = false;
+                    var reviewBtn = document.getElementById('reviewBtn');
+                    if (reviewBtn) reviewBtn.classList.remove('hidden');
+                    showToast('✅ AI corrected and parsed ' + parsedQuestions.length + ' questions! Types: ' + (parsedQuestions.map(function(q) { return q.type; }).filter(function(v, i, a) { return a.indexOf(v) === i; }).join(', ')));
+                } else {
+                    showToast('No questions found. Try different format.');
+                }
+
+            } catch (error) {
+                document.getElementById('loadingModal').classList.remove('show');
+                console.error('AI error:', error);
+                var errorMsg = error.message || 'Unknown error occurred';
+                showToast('Error: ' + errorMsg);
+
+                // Show user-friendly error with options
+                setTimeout(function() {
+                    var retry = confirm('AI Parsing Error: ' + errorMsg + '\n\nWould you like to try again?');
+                    if (retry) {
+                        // Suggest trying a different model
+                        if (availableModels.length > 1) {
+                            var modelNames = availableModels.map(function(m, i) { return (i + 1) + '. ' + m.name; }).join('\n');
+                            var choice = prompt('Available models:\n' + modelNames + '\n\nEnter model number to use (or Cancel to retry with same):');
+                            if (choice && availableModels[parseInt(choice) - 1]) {
+                                settings.selectedModel = availableModels[parseInt(choice) - 1].id;
+                                saveSettings();
+                                renderModelsList();
+                            }
+                        }
+                        parseQuestionsWithAI();
+                    }
+                }, 500);
+            }
+        }
+
+        function renderPreview() {
+            document.getElementById('previewCount').textContent = parsedQuestions.length + ' questions';
+            
+            var container = document.getElementById('questionsPreview');
+            container.innerHTML = parsedQuestions.slice(0, 5).map(function(q, i) {
+                var typeBadge = '';
+                if (q.type === 'mcq') typeBadge = '<span class="question-type-badge type-mcq">MCQ</span>';
+                else if (q.type === 'multiple') typeBadge = '<span class="question-type-badge type-multiple">Multi-Select</span>';
+                else if (q.type === 'fillblank') typeBadge = '<span class="question-type-badge type-fillblank">Fill Blank</span>';
+                
+                var correctDisplay = '';
+                if (q.type === 'mcq') correctDisplay = 'Ans: ' + String.fromCharCode(65 + q.correct);
+                else if (q.type === 'multiple') correctDisplay = 'Ans: ' + q.correct.map(function(c) { return String.fromCharCode(65 + c); }).join(', ');
+                else if (q.type === 'fillblank') correctDisplay = 'Ans: ' + (Array.isArray(q.correct) ? q.correct[0] : q.correct);
+
+                var correctionBadge = '';
+                if (q.originalText) {
+                    correctionBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 rounded text-xs font-medium ml-2" title="AI corrected this question"><i class="fas fa-magic"></i> Corrected</span>';
+                }
+
+                return '<div class="p-4 bg-gray-50 rounded-lg">' +
+                    '<div class="flex items-center gap-2 mb-2">' + typeBadge + correctionBadge + '</div>' +
+                    '<p class="font-medium text-gray-800">Q' + q.id + '. ' + q.text.substring(0, 80) + '...</p>' +
+                    (q.type !== 'fillblank' ? '<p class="text-xs text-gray-500 mt-1">' + q.options.length + ' options | ' + correctDisplay + '</p>' : '<p class="text-xs text-gray-500 mt-1">Text input | ' + correctDisplay + '</p>') +
+                    (q.originalText ? '<p class="text-xs text-amber-600 mt-1"><i class="fas fa-info-circle"></i> AI fixed alignment/formatting</p>' : '') +
+                '</div>';
+            }).join('');
+            
+            if (parsedQuestions.length > 5) {
+                container.innerHTML += '<div class="text-center text-gray-500 py-2">+ ' + (parsedQuestions.length - 5) + ' more</div>';
+            }
+        }
+
+        // ===== REVIEW MODAL =====
+        function reviewQuestions() {
+            if (parsedQuestions.length === 0) { showToast('Parse questions first'); return; }
+
+            var container = document.getElementById('reviewContent');
+            var typeNames = { mcq: 'Single Answer (MCQ)', multiple: 'Multiple Select', fillblank: 'Fill in the Blank' };
+            var typeColors = { mcq: 'blue', multiple: 'pink', fillblank: 'purple' };
+
+            container.innerHTML = parsedQuestions.map(function(q, i) {
+                var typeName = typeNames[q.type] || q.type;
+                var color = typeColors[q.type] || 'gray';
+
+                var correctDisplay = '';
+                if (q.type === 'mcq') correctDisplay = 'Correct: ' + String.fromCharCode(65 + q.correct) + ') ' + q.options[q.correct];
+                else if (q.type === 'multiple') correctDisplay = 'Correct: ' + q.correct.map(function(c) { return String.fromCharCode(65 + c) + ') ' + q.options[c]; }).join(', ');
+                else if (q.type === 'fillblank') correctDisplay = 'Correct: ' + (Array.isArray(q.correct) ? q.correct.join(' / ') : q.correct);
+
+                return '<div class="border-2 border-gray-200 rounded-xl p-5 hover-border-' + color + '-300 transition" id="review-q-' + i + '">' +
+                    '<div class="flex items-center gap-2 mb-3">' +
+                        '<span class="bg-' + color + '-100 text-' + color + '-700 px-3 py-1 rounded-full text-xs font-bold">' + typeName + '</span>' +
+                        '<span class="text-gray-400 text-sm">Q' + q.id + '</span>' +
+                        (q.originalText ? '<span class="px-2 py-0.5 bg-amber-100 text-amber-700 rounded text-xs"><i class="fas fa-magic mr-1"></i>AI Corrected</span>' : '') +
+                        '<button onclick="editQuestion(' + i + ')" class="ml-auto text-blue-500 hover-text-blue-700 text-sm">' +
+                            '<i class="fas fa-edit mr-1"></i>Edit' +
+                        '</button>' +
+                    '</div>' +
+                    '<div id="review-q-text-' + i + '">' +
+                        '<p class="font-medium text-gray-800 mb-3">' + q.text + '</p>' +
+                    '</div>' +
+                    (q.type !== 'fillblank' ? '<div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3" id="review-q-options-' + i + '">' +
+                        q.options.map(function(opt, idx) {
+                            var isCorrect = q.type === 'mcq' ? idx === q.correct : (Array.isArray(q.correct) && q.correct.indexOf(idx) !== -1);
+                            return '<div class="p-2 rounded ' + (isCorrect ? 'bg-green-50 border border-green-300' : 'bg-gray-50') + ' text-sm">' +
+                                '<span class="font-medium">' + String.fromCharCode(65 + idx) + ')</span> ' + opt +
+                                (isCorrect ? '<i class="fas fa-check-circle text-green-500 ml-2"></i>' : '') +
+                            '</div>';
+                        }).join('') +
+                    '</div>' : '') +
+                    '<div class="bg-green-50 border border-green-200 rounded-lg p-3 text-sm" id="review-q-answer-' + i + '">' +
+                        '<i class="fas fa-check-circle text-green-500 mr-2"></i>' +
+                        '<strong>Answer:</strong> ' + correctDisplay +
+                        (q.type === 'fillblank' ? '<span class="text-gray-500 ml-2">(AI accepts variations)</span>' : '') +
+                    '</div>' +
+                    (q.originalText ? '<div class="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">' +
+                        '<i class="fas fa-info-circle mr-1"></i>' +
+                        '<strong>Original (corrected):</strong> ' + q.originalText +
+                    '</div>' : '') +
+                '</div>';
+            }).join('');
+
+            var typeCounts = {};
+            parsedQuestions.forEach(function(q) { typeCounts[q.type] = (typeCounts[q.type] || 0) + 1; });
+            var statsText = parsedQuestions.length + ' questions | ';
+            statsText += Object.keys(typeCounts).map(function(type) { return type + ': ' + typeCounts[type]; }).join(' | ');
+            document.getElementById('reviewStats').textContent = statsText;
+
+            document.getElementById('reviewModal').classList.add('show');
+        }
+
+        function editQuestion(index) {
+            var q = parsedQuestions[index];
+            if (!q) return;
+
+            var textDiv = document.getElementById('review-q-text-' + index);
+            textDiv.innerHTML = '<textarea class="w-full p-2 border-2 border-blue-300 rounded-lg text-sm" rows="2" id="edit-text-' + index + '">' + q.text + '</textarea>';
+
+            if (q.type !== 'fillblank') {
+                var optionsDiv = document.getElementById('review-q-options-' + index);
+                optionsDiv.innerHTML = q.options.map(function(opt, idx) {
+                    return '<div class="flex items-center gap-2">' +
+                        '<span class="font-medium text-sm">' + String.fromCharCode(65 + idx) + ')</span>' +
+                        '<input type="text" class="flex-1 p-1 border border-gray-300 rounded text-sm" value="' + opt + '" id="edit-opt-' + index + '-' + idx + '">' +
+                        (q.type === 'mcq' ? '<input type="radio" name="correct-' + index + '" value="' + idx + '" ' + (q.correct === idx ? 'checked' : '') + '>' :
+                         '<input type="checkbox" id="edit-corr-' + index + '-' + idx + '" ' + (Array.isArray(q.correct) && q.correct.indexOf(idx) !== -1 ? 'checked' : '') + '>') +
+                    '</div>';
+                }).join('');
+            }
+
+            var answerDiv = document.getElementById('review-q-answer-' + index);
+            if (q.type === 'fillblank') {
+                answerDiv.innerHTML = '<label class="text-sm font-medium">Correct Answer(s):</label>' +
+                    '<input type="text" class="w-full p-2 border border-gray-300 rounded text-sm mt-1" value="' + (Array.isArray(q.correct) ? q.correct.join(', ') : q.correct) + '" id="edit-answer-' + index + '" placeholder="Comma-separated for multiple">';
+            }
+
+            // Replace edit button with save button
+            var qDiv = document.getElementById('review-q-' + index);
+            var editBtn = qDiv.querySelector('button');
+            if (editBtn) {
+                editBtn.outerHTML = '<button onclick="saveQuestionEdit(' + index + ')" class="ml-auto text-green-500 hover-text-green-700 text-sm">' +
+                    '<i class="fas fa-save mr-1"></i>Save' +
+                '</button>';
+            }
+        }
+
+        function saveQuestionEdit(index) {
+            var q = parsedQuestions[index];
+            if (!q) return;
+
+            // Save text
+            var textInput = document.getElementById('edit-text-' + index);
+            if (textInput) q.text = textInput.value.trim();
+
+            // Save options and correct answer
+            if (q.type === 'fillblank') {
+                var answerInput = document.getElementById('edit-answer-' + index);
+                if (answerInput) {
+                    q.correct = answerInput.value.split(',').map(function(s) { return s.trim().toLowerCase(); }).filter(function(Boolean) { return true; });
+                }
+            } else {
+                // Save options
+                q.options = q.options.map(function(_, idx) {
+                    var optInput = document.getElementById('edit-opt-' + index + '-' + idx);
+                    return optInput ? optInput.value.trim() : q.options[idx];
+                });
+
+                // Save correct answer
+                if (q.type === 'mcq') {
+                    var checked = document.querySelector('input[name="correct-' + index + '"]:checked');
+                    if (checked) q.correct = parseInt(checked.value);
+                } else if (q.type === 'multiple') {
+                    q.correct = [];
+                    q.options.forEach(function(_, idx) {
+                        var chk = document.getElementById('edit-corr-' + index + '-' + idx);
+                        if (chk && chk.checked) q.correct.push(idx);
+                    });
+                }
+            }
+
+            showToast('Question ' + q.id + ' updated!');
+            reviewQuestions(); // Re-render
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').classList.remove('show');
+        }
+
+        function confirmReview() {
+            closeReviewModal();
+            createTest();
+        }
+
+        // ===== NAVIGATION =====
+        function showPage(page) {
+            var pages = document.querySelectorAll('.page-content');
+            for (var i = 0; i < pages.length; i++) {
+                pages[i].classList.add('hidden');
+            }
+            document.getElementById('page-' + page).classList.remove('hidden');
+            currentPage = page;
+            if (page === 'tests') renderTestsList();
+        }
+
+        function setInputMethod(method) {
+            var tabPaste = document.getElementById('tab-paste');
+            var tabUpload = document.getElementById('tab-upload');
+            var inputPaste = document.getElementById('input-paste');
+            var inputUpload = document.getElementById('input-upload');
+            
+            if (method === 'paste') {
+                tabPaste.className = 'flex-1 py-3 px-4 rounded-lg font-medium tab-active transition';
+                tabUpload.className = 'flex-1 py-3 px-4 rounded-lg font-medium tab-inactive transition';
+                inputPaste.classList.remove('hidden');
+                inputUpload.classList.add('hidden');
+            } else {
+                tabPaste.className = 'flex-1 py-3 px-4 rounded-lg font-medium tab-inactive transition';
+                tabUpload.className = 'flex-1 py-3 px-4 rounded-lg font-medium tab-active transition';
+                inputPaste.classList.add('hidden');
+                inputUpload.classList.remove('hidden');
+            }
+        }
+
+        function handleFileSelect(event) {
+            var file = event.target.files[0];
+            if (file) {
+                document.getElementById('filePreview').classList.remove('hidden');
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                var reader = new FileReader();
+                reader.onload = function(e) { document.getElementById('questionInput').value = e.target.result; };
+                reader.readAsText(file);
+            }
+        }
+
+        function removeFile() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('filePreview').classList.add('hidden');
+            document.getElementById('questionInput').value = '';
+        }
+
+        // Drag drop
+        var dropZone = document.getElementById('dropZone');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', function(e) { e.preventDefault(); dropZone.classList.add('dragover'); });
+            dropZone.addEventListener('dragleave', function() { dropZone.classList.remove('dragover'); });
+            dropZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                var file = e.dataTransfer.files[0];
+                if (file) {
+                    document.getElementById('fileInput').files = e.dataTransfer.files;
+                    handleFileSelect({ target: { files: [file] } });
+                }
+            });
+        }
+
+        // ===== CREATE & TAKE TEST =====
+        function createTest() {
+            if (parsedQuestions.length === 0) { showToast('Parse questions first'); return; }
+
+            var title = document.getElementById('testTitle').value || 'Untitled Test';
+            var duration = parseInt(document.getElementById('testDuration').value) * 60;
+            
+            currentTest = {
+                id: Date.now(),
+                title: title,
+                questions: parsedQuestions,
+                duration: duration,
+                createdAt: new Date().toISOString()
+            };
+            
+            testHistory.push(currentTest);
+            localStorage.setItem('testHistory', JSON.stringify(testHistory));
+            
+            userAnswers = {};
+            currentQIndex = 0;
+            timeRemaining = duration;
+            
+            document.getElementById('testHeaderTitle').textContent = title;
+            renderTestGrid();
+            loadQuestion(0);
+            startTimer();
+            
+            showPage('take-test');
+            showToast('Test started! Good luck!');
+        }
+
+        function renderTestGrid() {
+            var grid = document.getElementById('testQuestionGrid');
+            grid.innerHTML = currentTest.questions.map(function(q, i) {
+                var isAnswered = userAnswers[i] !== undefined && (Array.isArray(userAnswers[i]) ? userAnswers[i].length > 0 : userAnswers[i] !== '');
+                var statusClass = isAnswered ? 'q-correct' : 'q-unvisited';
+                var isCurrent = i === currentQIndex ? 'q-current' : '';
+                return '<div class="q-circle ' + statusClass + ' ' + isCurrent + '" onclick="loadQuestion(' + i + ')">' + q.id + '</div>';
+            }).join('');
+            updateStats();
+        }
+
+        function loadQuestion(index) {
+            if (!currentTest || index < 0 || index >= currentTest.questions.length) return;
+            currentQIndex = index;
+            var q = currentTest.questions[index];
+            
+            document.getElementById('currentQNum').textContent = 'Q' + q.id;
+            document.getElementById('currentMarks').textContent = q.marks;
+            document.getElementById('currentQuestion').textContent = q.text;
+            document.getElementById('testProgress').textContent = 'Q ' + (index + 1) + ' of ' + currentTest.questions.length;
+            
+            // Update type badge
+            var badge = document.getElementById('questionTypeBadge');
+            if (q.type === 'mcq') {
+                badge.className = 'question-type-badge type-mcq';
+                badge.innerHTML = '<i class="fas fa-dot-circle mr-1"></i>Single Answer';
+            } else if (q.type === 'multiple') {
+                badge.className = 'question-type-badge type-multiple';
+                badge.innerHTML = '<i class="fas fa-check-square mr-1"></i>Multi-Select';
+            } else if (q.type === 'fillblank') {
+                badge.className = 'question-type-badge type-fillblank';
+                badge.innerHTML = '<i class="fas fa-edit mr-1"></i>Fill Blank';
+            }
+            
+            // Render options based on type
+            var container = document.getElementById('optionsContainer');
+            
+            if (q.type === 'mcq') {
+                container.innerHTML = q.options.map(function(opt, i) {
+                    return '<label class="radio-option ' + (userAnswers[index] === i ? 'selected' : '') + '" onclick="selectSingleAnswer(' + i + ')">' +
+                        '<input type="radio" name="answer" value="' + i + '" ' + (userAnswers[index] === i ? 'checked' : '') + ' class="w-5 h-5 accent-0891b2">' +
+                        '<span class="text-gray-700">' + opt + '</span>' +
+                    '</label>';
+                }).join('');
+            } else if (q.type === 'multiple') {
+                var selected = userAnswers[index] || [];
+                container.innerHTML = q.options.map(function(opt, i) {
+                    return '<label class="checkbox-option ' + (selected.indexOf(i) !== -1 ? 'selected' : '') + '" onclick="toggleMultipleAnswer(' + i + ')">' +
+                        '<input type="checkbox" ' + (selected.indexOf(i) !== -1 ? 'checked' : '') + ' class="w-5 h-5 accent-0891b2">' +
+                        '<span class="text-gray-700">' + opt + '</span>' +
+                    '</label>';
+                }).join('');
+            } else if (q.type === 'fillblank') {
+                var value = userAnswers[index] || '';
+                container.innerHTML = '<div class="space-y-3">' +
+                    '<input type="text" id="fillInput" class="fill-input" placeholder="Type your answer here..." value="' + value + '" oninput="updateFillAnswer(this.value)">' +
+                    '<p class="text-sm text-gray-500"><i class="fas fa-info-circle mr-1"></i>Enter your answer and click Save & Next</p>' +
+                '</div>';
+            }
+            
+            renderTestGrid();
+        }
+
+        function selectSingleAnswer(optionIndex) {
+            userAnswers[currentQIndex] = optionIndex;
+            renderTestGrid();
+        }
+
+        function toggleMultipleAnswer(optionIndex) {
+            if (!userAnswers[currentQIndex]) userAnswers[currentQIndex] = [];
+            var arr = userAnswers[currentQIndex];
+            var idx = arr.indexOf(optionIndex);
+            if (idx > -1) arr.splice(idx, 1);
+            else arr.push(optionIndex);
+            arr.sort();
+            renderTestGrid();
+            loadQuestion(currentQIndex); // Re-render to show selection
+        }
+
+        function updateFillAnswer(value) {
+            userAnswers[currentQIndex] = value;
+            renderTestGrid();
+        }
+
+        function saveAndNext() {
+            renderTestGrid();
+            setTimeout(function() {
+                if (currentQIndex < currentTest.questions.length - 1) nextQuestion();
+            }, 300);
+        }
+
+        function nextQuestion() { if (currentQIndex < currentTest.questions.length - 1) loadQuestion(currentQIndex + 1); }
+        function prevQuestion() { if (currentQIndex > 0) loadQuestion(currentQIndex - 1); }
+
+        function updateStats() {
+            var answered = Object.keys(userAnswers).filter(function(k) {
+                var ans = userAnswers[k];
+                return ans !== undefined && (Array.isArray(ans) ? ans.length > 0 : ans !== '');
+            }).length;
+            document.getElementById('statAnswered').textContent = answered;
+            document.getElementById('statNotAnswered').textContent = currentTest.questions.length - answered;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            updateTimerDisplay();
+            timerInterval = setInterval(function() {
+                timeRemaining--;
+                updateTimerDisplay();
+                if (timeRemaining <= 0) { clearInterval(timerInterval); autoSubmit(); }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            var minutes = Math.floor(timeRemaining / 60);
+            var seconds = timeRemaining % 60;
+            var minStr = minutes < 10 ? '0' + minutes : '' + minutes;
+            var secStr = seconds < 10 ? '0' + seconds : '' + seconds;
+            document.getElementById('timer').textContent = minStr + ':' + secStr;
+        }
+
+        // ===== SUBMIT & RESULTS =====
+        function submitTest() {
+            var answered = Object.keys(userAnswers).filter(function(k) {
+                var ans = userAnswers[k];
+                return ans !== undefined && (Array.isArray(ans) ? ans.length > 0 : ans !== '');
+            }).length;
+            var unanswered = currentTest.questions.length - answered;
+            document.getElementById('unansweredCount').textContent = unanswered;
+            document.getElementById('submitModal').classList.add('show');
+        }
+
+        function closeSubmitModal() { document.getElementById('submitModal').classList.remove('show'); }
+        function confirmSubmit() { closeSubmitModal(); finishTest(); }
+        function autoSubmit() { showToast('Time up! Auto-submitting...'); finishTest(); }
+
+        function finishTest() {
+            clearInterval(timerInterval);
+            var correct = 0, incorrect = 0, partial = 0, totalMarks = 0, obtainedMarks = 0;
+
+            var results = currentTest.questions.map(function(q, i) {
+                var userAns = userAnswers[i];
+                var isCorrect = false;
+                var isPartial = false;
+                var isAttempted = false;
+
+                if (q.type === 'mcq') {
+                    isAttempted = userAns !== undefined;
+                    isCorrect = userAns === q.correct;
+                } else if (q.type === 'multiple') {
+                    isAttempted = Array.isArray(userAns) && userAns.length > 0;
+                    if (isAttempted) {
+                        var correctSet = new Set(Array.isArray(q.correct) ? q.correct : [q.correct]);
+                        var userSet = new Set(userAns);
+                        var intersection = [];
+                        userSet.forEach(function(x) { if (correctSet.has(x)) intersection.push(x); });
+                        
+                        if (intersection.length === correctSet.size && userSet.size === correctSet.size) {
+                            isCorrect = true;
+                        } else if (intersection.length > 0) {
+                            isPartial = true;
+                        }
+                    }
+                } else if (q.type === 'fillblank') {
+                    isAttempted = userAns !== undefined && userAns.trim() !== '';
+                    if (isAttempted) {
+                        var answers = Array.isArray(q.correct) ? q.correct : [q.correct];
+                        var userVal = userAns.toLowerCase().trim();
+                        // Check exact match first
+                        isCorrect = answers.some(function(a) { return userVal === a.toLowerCase().trim(); });
+                        // If no exact match, try fuzzy match (remove spaces, punctuation, check contains)
+                        if (!isCorrect) {
+                            var normalize = function(s) { return s.replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim(); };
+                            var userNorm = normalize(userVal);
+                            isCorrect = answers.some(function(a) {
+                                var ansNorm = normalize(a.toLowerCase());
+                                return userNorm === ansNorm ||
+                                       userNorm.indexOf(ansNorm) !== -1 ||
+                                       ansNorm.indexOf(userNorm) !== -1 ||
+                                       // Handle common variations
+                                       (userNorm.length > 3 && ansNorm.indexOf(userNorm.substring(0, Math.floor(userNorm.length * 0.8))) !== -1);
+                            });
+                        }
+                    }
+                }
+
+                totalMarks += q.marks;
+                if (isCorrect) { correct++; obtainedMarks += q.marks; }
+                else if (isPartial) { partial++; obtainedMarks += q.marks / 2; }
+                else if (isAttempted) incorrect++;
+
+                return { question: q, userAnswer: userAns, isCorrect: isCorrect, isPartial: isPartial, isAttempted: isAttempted };
+            });
+            
+            var accuracy = Math.round((obtainedMarks / totalMarks) * 100) || 0;
+            var testResult = {
+                testId: currentTest.id, testTitle: currentTest.title, score: Math.round(obtainedMarks), totalMarks: totalMarks,
+                correct: correct, incorrect: incorrect, partial: partial, accuracy: accuracy, completedAt: new Date().toISOString(), details: results
+            };
+            localStorage.setItem('lastResult', JSON.stringify(testResult));
+            showResults(testResult);
+        }
+
+        function confirmExit() { document.getElementById('exitModal').classList.add('show'); }
+        function closeExitModal() { document.getElementById('exitModal').classList.remove('show'); }
+        function exitTest() { closeExitModal(); clearInterval(timerInterval); showPage('tests'); }
+
+        function showResults(result) {
+            showPage('results');
+
+            document.getElementById('resultScore').textContent = result.score + '/' + result.totalMarks;
+            document.getElementById('resultAccuracy').textContent = result.accuracy + '%';
+            document.getElementById('resultCorrect').textContent = result.correct;
+            document.getElementById('resultIncorrect').textContent = result.incorrect;
+
+            // Chart
+            var ctx = document.getElementById('resultChart').getContext('2d');
+            if (window.resultChart) window.resultChart.destroy();
+            window.resultChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Incorrect', 'Partial'],
+                    datasets: [{
+                        data: [result.correct, result.incorrect, result.partial || 0],
+                        backgroundColor: ['#22c55e', '#ef4444', '#f97316'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Detailed review
+            var container = document.getElementById('resultReviewList');
+            var html = '';
+            for (var i = 0; i < result.details.length; i++) {
+                var d = result.details[i];
+                var answerDisplay = '';
+                if (d.question.type === 'mcq') {
+                    answerDisplay = d.userAnswer !== undefined ? String.fromCharCode(65 + d.userAnswer) : '-';
+                } else if (d.question.type === 'multiple') {
+                    answerDisplay = Array.isArray(d.userAnswer) && d.userAnswer.length > 0 ? d.userAnswer.map(function(a) { return String.fromCharCode(65 + a); }).join(', ') : '-';
+                } else {
+                    answerDisplay = d.userAnswer || '-';
+                }
+
+                var correctDisplay = '';
+                if (d.question.type === 'mcq') {
+                    correctDisplay = String.fromCharCode(65 + d.question.correct);
+                } else if (d.question.type === 'multiple') {
+                    correctDisplay = (Array.isArray(d.question.correct) ? d.question.correct : [d.question.correct]).map(function(a) { return String.fromCharCode(65 + a); }).join(', ');
+                } else {
+                    correctDisplay = Array.isArray(d.question.correct) ? d.question.correct.join(' or ') : d.question.correct;
+                }
+
+                var typeBadge = '';
+                if (d.question.type === 'mcq') typeBadge = '<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">MCQ</span>';
+                else if (d.question.type === 'multiple') typeBadge = '<span class="text-xs bg-pink-100 text-pink-700 px-2 py-1 rounded">Multi</span>';
+                else typeBadge = '<span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">Fill</span>';
+
+                var statusClass = '';
+                if (d.isCorrect) statusClass = 'border-emerald-200 bg-emerald-50';
+                else if (d.isPartial) statusClass = 'border-amber-200 bg-amber-50';
+                else if (d.isAttempted) statusClass = 'border-red-200 bg-red-50';
+                else statusClass = 'border-gray-200 bg-gray-50';
+
+                html += '<div class="p-4 border-2 ' + statusClass + ' rounded-lg">' +
+                    '<div class="flex items-start gap-3">' +
+                        '<div class="flex-1">' +
+                            '<div class="flex items-center gap-2 mb-1">' + typeBadge + '</div>' +
+                            '<p class="font-medium text-gray-800 mb-1">Q' + d.question.id + '. ' + (d.question.text ? d.question.text.substring(0, 80) : '') + '...</p>' +
+                            '<p class="text-sm ' + (d.isCorrect ? 'text-emerald-600' : d.isPartial ? 'text-amber-600' : 'text-red-600') + '">' +
+                                'Your: ' + answerDisplay + ' | Correct: ' + correctDisplay +
+                                (d.isPartial ? ' (Partial)' : '') +
+                            '</p>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }
+            container.innerHTML = html;
+        }
+
+        function retakeTest() {
+            if (currentTest) {
+                userAnswers = {}; currentQIndex = 0; timeRemaining = currentTest.duration;
+                renderTestGrid(); loadQuestion(0); startTimer();
+                showPage('take-test');
+                showToast('Retaking test!');
+            }
+        }
+
+        function renderTestsList() {
+            var container = document.getElementById('testsList');
+            if (testHistory.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400">' +
+                    '<i class="fas fa-inbox text-6xl mb-4"></i>' +
+                    '<p>No tests yet. Create your first test!</p>' +
+                '</div>';
+                return;
+            }
+            container.innerHTML = testHistory.map(function(test) {
+                return '<div class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition">' +
+                    '<h3 class="font-semibold text-gray-800 mb-2">' + test.title + '</h3>' +
+                    '<p class="text-sm text-gray-500 mb-4">' + test.questions.length + ' questions | ' + (test.duration / 60) + ' min</p>' +
+                    '<button onclick="loadTest(' + test.id + ')" class="w-full py-2 bg-0891b2 text-white rounded-lg hover-bg-067a96 transition">Take Test</button>' +
+                '</div>';
+            }).join('');
+        }
+
+        function loadTest(testId) {
+            var test = testHistory.find(function(t) { return t.id === testId; });
+            if (test) {
+                currentTest = test;
+                parsedQuestions = test.questions;
+                userAnswers = {}; currentQIndex = 0; timeRemaining = test.duration;
+                renderTestGrid(); loadQuestion(0); startTimer();
+                showPage('take-test');
+            }
+        }
+
+        // ===== TOAST =====
+        function showToast(message) {
+            var toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(function() { toast.classList.remove('show'); }, 3000);
+        }
+    </script>
+</body>
+</html>
